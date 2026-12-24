@@ -274,6 +274,18 @@
       .brief-note { font-size: 0.88rem; color: var(--steel); text-align: center; margin: 0; }
       .brief-note a { color: var(--magenta); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
       .brief-note a:hover { color: #fff; text-decoration: underline; }
+      .btn:disabled { opacity: 0.65; cursor: wait; transform: none; box-shadow: none; }
+      .btn.sent { opacity: 1; cursor: default; }
+      .send-status {
+        display: none; text-align: center; padding: 13px 16px;
+        border: 1px solid var(--pink); border-radius: 14px;
+        background: rgba(255, 30, 142, 0.12); color: #fff;
+        font-weight: 700; font-size: 0.95rem; line-height: 1.45;
+      }
+      .send-status.show { display: block; }
+      .send-status.error { border-color: var(--steel); background: var(--surface); color: var(--text); }
+      .send-status a { color: var(--magenta); overflow-wrap: anywhere; }
+      .honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
       /* footer */
       footer { border-top: 1px solid var(--line); padding: 44px 0 52px; }
@@ -518,7 +530,7 @@
         <div class="wrap">
           <p class="kicker">// START A BUILD</p>
           <h2>Plug in. Power up.</h2>
-          <p class="section-sub">Answer three things and we'll turn it into a build brief you can send straight to <a class="email-link" href="mailto:hello@cheatcode.digital">hello@cheatcode.digital</a>. Smart tools, zero fluff — this is the whole intake form.</p>
+          <p class="section-sub">Fill this in and send it straight to <a class="email-link" href="mailto:hello@cheatcode.digital">hello@cheatcode.digital</a> — right from this page. Smart tools, zero fluff — this is the whole intake form.</p>
 
           <div class="brief-grid">
             <form id="briefForm" autocomplete="off">
@@ -540,6 +552,11 @@
               </div>
 
               <div class="field">
+                <label for="emailInput">Your email <span class="opt">(so we can reply)</span></label>
+                <input class="text-input" id="emailInput" type="email" inputmode="email" autocomplete="email" placeholder="e.g. maya@example.com" />
+              </div>
+
+              <div class="field">
                 <label for="missionInput">The mission</label>
                 <textarea id="missionInput" placeholder="What should it do, and who is it for? Plain words are perfect — e.g. “Let my clients book sessions and get automatic reminders so I stop chasing people in my DMs.”"></textarea>
               </div>
@@ -552,6 +569,8 @@
                   <button type="button" class="pick" aria-pressed="false">No rush</button>
                 </div>
               </div>
+
+              <input class="honeypot" type="text" name="_honey" id="honeyInput" tabindex="-1" autocomplete="off" aria-hidden="true" />
             </form>
 
             <div class="brief-out">
@@ -561,9 +580,11 @@
               </div>
               <p id="briefText" aria-live="polite"></p>
               <div class="brief-foot">
-                <a class="btn btn-pink" id="sendBtn" href="mailto:hello@cheatcode.digital?subject=CheatCode%20Digital%20%E2%80%94%20Build%20brief">Send brief by email →</a>
+                <button type="button" class="btn btn-pink" id="sendBtn">Send my brief →</button>
+                <div class="send-status" id="sendStatus" role="status" aria-live="polite"></div>
+                <a class="btn btn-ghost" id="mailtoBtn" href="mailto:hello@cheatcode.digital?subject=CheatCode%20Digital%20%E2%80%94%20Build%20brief">Open in email app instead</a>
                 <button type="button" class="btn btn-ghost" id="copyBtn">Copy my brief</button>
-                <p class="brief-note" id="copyNote">Opens your email app addressed to <a href="mailto:hello@cheatcode.digital">hello@cheatcode.digital</a> with the brief filled in — just hit send. Or copy it and send it your way.</p>
+                <p class="brief-note" id="copyNote">Sends straight to <a href="mailto:hello@cheatcode.digital">hello@cheatcode.digital</a> — no email app needed. Prefer your own? Use the options above.</p>
               </div>
             </div>
           </div>
@@ -638,9 +659,15 @@
       (function () {
         var state = { type: "An app", when: "This month" };
         var who = document.getElementById("whoInput");
+        var email = document.getElementById("emailInput");
         var mission = document.getElementById("missionInput");
+        var honey = document.getElementById("honeyInput");
         var out = document.getElementById("briefText");
         var sendBtn = document.getElementById("sendBtn");
+        var mailtoBtn = document.getElementById("mailtoBtn");
+        var sendStatus = document.getElementById("sendStatus");
+        var sending = false;
+        var sentSnapshot = null;
 
         function esc(s) {
           return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -649,6 +676,7 @@
           var lines = ["CHEATCODE DIGITAL — BUILD BRIEF", ""];
           lines.push("Build: " + state.type);
           if (who.value.trim()) lines.push("From: " + who.value.trim());
+          if (email.value.trim()) lines.push("Email: " + email.value.trim());
           lines.push("Timeline: " + state.when);
           lines.push("");
           lines.push("The mission:");
@@ -660,7 +688,22 @@
           var html = esc(text).replace("(tell us what it should do)", '<span class="dim">(tell us what it should do — plain words are perfect)</span>');
           out.innerHTML = html;
           var subject = "Build brief: " + state.type + (who.value.trim() ? " — " + who.value.trim() : "");
-          sendBtn.href = "mailto:hello@cheatcode.digital?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text);
+          mailtoBtn.href = "mailto:hello@cheatcode.digital?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text);
+          if (sentSnapshot !== null && text !== sentSnapshot && !sending) {
+            sentSnapshot = null;
+            sendBtn.disabled = false;
+            sendBtn.classList.remove("sent");
+            sendBtn.textContent = "Send my brief →";
+            sendStatus.className = "send-status";
+            sendStatus.textContent = "";
+          }
+        }
+        function subjectLine() {
+          return "Build brief: " + state.type + (who.value.trim() ? " — " + who.value.trim() : "");
+        }
+        function showStatus(message, isError) {
+          sendStatus.className = "send-status show" + (isError ? " error" : "");
+          sendStatus.innerHTML = message;
         }
         document.querySelectorAll("[data-pick]").forEach(function (group) {
           group.addEventListener("click", function (e) {
@@ -673,8 +716,87 @@
           });
         });
         who.addEventListener("input", render);
+        email.addEventListener("input", render);
         mission.addEventListener("input", render);
         render();
+
+        // ---- direct send via FormSubmit (no email app needed) ----
+        function sendBrief() {
+          if (sending || sentSnapshot !== null) return;
+          if (!mission.value.trim()) {
+            showStatus("Add a line about the mission first — plain words are perfect — then hit send.", true);
+            mission.focus();
+            return;
+          }
+          var replyTo = email.value.trim();
+          if (replyTo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyTo)) {
+            showStatus("That email looks off — fix it so we can reply, or clear it and send anyway.", true);
+            email.focus();
+            return;
+          }
+          var text = briefText();
+          var payload = {
+            _subject: subjectLine(),
+            _captcha: "false",
+            _honey: honey.value,
+            _template: "table",
+            name: who.value.trim() || "Website visitor",
+            "Build type": state.type,
+            Timeline: state.when,
+            Mission: mission.value.trim(),
+            "Full brief": text,
+            message: text
+          };
+          if (replyTo) {
+            payload.email = replyTo;
+            payload._replyto = replyTo;
+          }
+          sending = true;
+          sendBtn.disabled = true;
+          sendBtn.classList.remove("sent");
+          sendBtn.textContent = "Sending…";
+          sendStatus.className = "send-status";
+          sendStatus.textContent = "";
+
+          var controller = window.AbortController ? new AbortController() : null;
+          var timer = controller ? setTimeout(function () { controller.abort(); }, 15000) : null;
+
+          fetch("https://formsubmit.co/ajax/hello@cheatcode.digital", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify(payload),
+            signal: controller ? controller.signal : undefined
+          })
+            .then(function (res) {
+              return res.json().catch(function () { return {}; }).then(function (data) {
+                if (!res.ok || data.success === false || data.success === "false") {
+                  throw new Error("FormSubmit rejected the submission");
+                }
+                return data;
+              });
+            })
+            .then(function () {
+              sending = false;
+              if (timer) clearTimeout(timer);
+              sentSnapshot = text;
+              sendBtn.disabled = true;
+              sendBtn.classList.add("sent");
+              sendBtn.textContent = "Brief sent ✓";
+              showStatus("✓ Sent — your brief is on its way to hello@cheatcode.digital. We'll be in touch.", false);
+            })
+            .catch(function () {
+              sending = false;
+              if (timer) clearTimeout(timer);
+              sendBtn.disabled = false;
+              sendBtn.textContent = "Try sending again →";
+              showStatus('Direct send didn\'t go through. No worries — use “Open in email app instead” or “Copy my brief” below and it\'ll still reach <a href="mailto:hello@cheatcode.digital">hello@cheatcode.digital</a>.', true);
+            });
+        }
+        sendBtn.addEventListener("click", sendBrief);
+        document.getElementById("briefForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          sendBrief();
+        });
 
         var copyBtn = document.getElementById("copyBtn");
         var copyNote = document.getElementById("copyNote");
