@@ -98,6 +98,13 @@
       .hero-ctas { display: flex; flex-wrap: wrap; gap: 14px; }
       .hero-note { margin-top: 22px; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; color: var(--steel); letter-spacing: 0.04em; }
       .hero-note b { color: var(--muted); }
+      .contact-line { margin-top: 14px; color: var(--muted); font-size: 0.98rem; }
+      .contact-line a, .email-link {
+        color: var(--magenta); font-weight: 800; text-decoration: none;
+        border-bottom: 1px solid rgba(255, 30, 142, 0.5); padding-bottom: 1px;
+        overflow-wrap: anywhere;
+      }
+      .contact-line a:hover, .email-link:hover { color: #fff; border-bottom-color: var(--pink); }
 
       .emblem-panel {
         position: relative; border: 1px solid var(--line); border-radius: 24px;
@@ -265,12 +272,16 @@
       .brief-foot { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 12px; }
       .brief-foot .btn { width: 100%; }
       .brief-note { font-size: 0.88rem; color: var(--steel); text-align: center; margin: 0; }
+      .brief-note a { color: var(--magenta); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+      .brief-note a:hover { color: #fff; text-decoration: underline; }
 
       /* footer */
       footer { border-top: 1px solid var(--line); padding: 44px 0 52px; }
       .foot-grid { display: flex; flex-wrap: wrap; gap: 20px 40px; align-items: center; justify-content: space-between; }
       .foot-tag { font-family: "JetBrains Mono", monospace; color: var(--muted); font-size: 0.85rem; letter-spacing: 0.06em; }
       .foot-tag b { color: var(--pink); }
+      .foot-contact { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; color: var(--muted); font-size: 0.98rem; }
+      .foot-contact .mono { font-size: 0.78rem; letter-spacing: 0.14em; color: var(--steel); font-weight: 700; }
       .foot-small { color: var(--steel); font-size: 0.88rem; margin-top: 22px; }
 
       /* ---------- mobile ---------- */
@@ -302,6 +313,7 @@
           <a href="#services">Services</a>
           <a href="#shipped">Shipped</a>
           <a href="#process">Process</a>
+          <a href="mailto:hello@cheatcode.digital">Contact</a>
         </nav>
         <a class="btn btn-pink" href="#start">Start a build</a>
       </div>
@@ -324,6 +336,7 @@
               <a class="btn btn-ghost" href="#shipped">See what's shipped</a>
             </div>
             <p class="hero-note">FOR <b>CREATORS</b> · <b>GAMERS</b> · <b>SCRAPPY STARTUPS</b></p>
+            <p class="contact-line">Got a mission? Email us at <a href="mailto:hello@cheatcode.digital">hello@cheatcode.digital</a></p>
           </div>
 
           <div>
@@ -505,7 +518,7 @@
         <div class="wrap">
           <p class="kicker">// START A BUILD</p>
           <h2>Plug in. Power up.</h2>
-          <p class="section-sub">Answer three things and we'll turn it into a build brief. Smart tools, zero fluff — this is the whole intake form.</p>
+          <p class="section-sub">Answer three things and we'll turn it into a build brief you can send straight to <a class="email-link" href="mailto:hello@cheatcode.digital">hello@cheatcode.digital</a>. Smart tools, zero fluff — this is the whole intake form.</p>
 
           <div class="brief-grid">
             <form id="briefForm" autocomplete="off">
@@ -548,8 +561,9 @@
               </div>
               <p id="briefText" aria-live="polite"></p>
               <div class="brief-foot">
-                <button type="button" class="btn btn-pink" id="copyBtn">Copy my brief</button>
-                <p class="brief-note" id="copyNote">Copy it, send it our way, and we'll take it from there.</p>
+                <a class="btn btn-pink" id="sendBtn" href="mailto:hello@cheatcode.digital?subject=CheatCode%20Digital%20%E2%80%94%20Build%20brief">Send brief by email →</a>
+                <button type="button" class="btn btn-ghost" id="copyBtn">Copy my brief</button>
+                <p class="brief-note" id="copyNote">Opens your email app addressed to <a href="mailto:hello@cheatcode.digital">hello@cheatcode.digital</a> with the brief filled in — just hit send. Or copy it and send it your way.</p>
               </div>
             </div>
           </div>
@@ -561,6 +575,10 @@
       <div class="wrap">
         <div class="foot-grid">
           <a class="wordmark" href="#top"><span class="brackets">&lt;/&gt;</span>CheatCode<span class="digital"> Digital</span></a>
+          <p class="foot-contact" style="margin: 0;">
+            <span class="mono">CONTACT</span>
+            <a class="email-link" href="mailto:hello@cheatcode.digital">hello@cheatcode.digital</a>
+          </p>
           <span class="foot-tag">CODE. CREATE. <b>CONQUER.</b></span>
         </div>
         <p class="foot-small">© 2026 CheatCode Digital · Digital weapons for the modern hustle.</p>
@@ -622,6 +640,7 @@
         var who = document.getElementById("whoInput");
         var mission = document.getElementById("missionInput");
         var out = document.getElementById("briefText");
+        var sendBtn = document.getElementById("sendBtn");
 
         function esc(s) {
           return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -637,8 +656,11 @@
           return lines.join("\n");
         }
         function render() {
-          var html = esc(briefText()).replace("(tell us what it should do)", '<span class="dim">(tell us what it should do — plain words are perfect)</span>');
+          var text = briefText();
+          var html = esc(text).replace("(tell us what it should do)", '<span class="dim">(tell us what it should do — plain words are perfect)</span>');
           out.innerHTML = html;
+          var subject = "Build brief: " + state.type + (who.value.trim() ? " — " + who.value.trim() : "");
+          sendBtn.href = "mailto:hello@cheatcode.digital?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text);
         }
         document.querySelectorAll("[data-pick]").forEach(function (group) {
           group.addEventListener("click", function (e) {
@@ -660,7 +682,7 @@
           var text = briefText();
           function done() {
             copyBtn.textContent = "Copied ✓";
-            copyNote.textContent = "Brief copied. Send it over and we'll take it from there.";
+            copyNote.innerHTML = 'Brief copied. Paste it into an email to <a href="mailto:hello@cheatcode.digital">hello@cheatcode.digital</a> and we\'ll take it from there.';
             setTimeout(function () { copyBtn.textContent = "Copy my brief"; }, 2600);
           }
           if (navigator.clipboard && navigator.clipboard.writeText) {
